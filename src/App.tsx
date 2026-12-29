@@ -16,8 +16,8 @@ async function api<T>(path:string, options:RequestInit = {}):Promise<T> {
     credentials:"same-origin",
     headers:{ "content-type":"application/json", ...(options.headers || {}) }
   });
-  const data = await response.json().catch(() => ({})) as T & {error?:string};
-  if (!response.ok) throw new Error(data.error || "Request failed. Please try again.");
+  const data = await response.json().catch(() => ({})) as T & {error?:string; detail?:string};
+  if (!response.ok) throw new Error(data.detail ? `${data.error || "Request failed"} (${data.detail})` : data.error || "Request failed. Please try again.");
   return data;
 }
 
