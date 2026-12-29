@@ -32,6 +32,7 @@ const statements = values.map(u =>
   ") ON CONFLICT(username) DO UPDATE SET display_name=excluded.display_name,password_hash=excluded.password_hash,password_salt=excluded.password_salt;"
 ).join("\n");
 
-const args = ["wrangler","d1","execute","fittrack-db","--local","--command",statements];
+const remote = process.argv.includes("--remote");
+const args = ["wrangler","d1","execute","fittrack-db", ...(remote ? ["--remote"] : ["--local"]), "--command", statements];
 execFileSync("npx", args, { stdio:"inherit" });
-console.log("Seeded " + values.length + " FitTrack accounts in local D1.");
+console.log("Seeded " + values.length + " FitTrack accounts in " + (remote ? "remote" : "local") + " D1.");
