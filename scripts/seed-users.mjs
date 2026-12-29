@@ -1,7 +1,17 @@
 import { pbkdf2Sync, randomBytes, randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
+import { readFileSync, existsSync } from "node:fs";
 
-const raw = process.env.FITTRACK_USERS_JSON;
+function readDevVar(name) {
+  if (!existsSync(".dev.vars")) return undefined;
+  const line = readFileSync(".dev.vars", "utf8").split(/\\r?\\n/).find((entry) => entry.startsWith(name + "="));
+  if (!line) return undefined;
+  let value = line.slice(name.length + 1).trim();
+  if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) value = value.slice(1, -1);
+  return value;
+}
+
+const raw = process.env.FITTRACK_USERS_JSON || readDevVar("FITTRACK_USERS_JSON");
 if (!raw) {
   console.error("Set FITTRACK_USERS_JSON in .dev.vars before running npm run seed:users.");
   process.exit(1);
