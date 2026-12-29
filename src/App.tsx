@@ -51,19 +51,22 @@ function recommendation(workouts:Workout[]) {
 }
 
 function Movement({kind}:{kind:Exercise["kind"]}) {
-  return <div className={"movement movement-"+kind} aria-label="Exercise movement illustration">
+  const label:Record<Exercise["kind"],string>={squat:"Lower-body pattern",push:"Pressing pattern",pull:"Pulling pattern",raise:"Controlled raise",plank:"Core stability",curl:"Elbow flexion",hinge:"Hip hinge",stretch:"Mobility position",walk:"Low-impact cardio"};
+  return <div className={"movement movement-"+kind} aria-label={label[kind]+" illustration"}>
     <svg viewBox="0 0 160 112" role="img" aria-hidden="true">
       <path className="floor" d="M12 96H148" />
-      <circle className="head" cx="78" cy="20" r="8"/>
-      <path className="torso" d="M78 30 L78 60"/>
-      <path className="limb arm-a" d="M78 38 L55 51 L43 43"/>
-      <path className="limb arm-b" d="M78 38 L101 51 L113 43"/>
-      <path className="limb leg-a" d="M78 60 L62 79 L57 94"/>
-      <path className="limb leg-b" d="M78 60 L96 79 L101 94"/>
-      <circle className="joint" cx="78" cy="38" r="2.5"/>
-      <circle className="joint" cx="78" cy="60" r="2.5"/>
+      <g className="figure">
+        <circle className="head" cx="78" cy="20" r="8"/>
+        <path className="torso" d="M78 30 L78 60"/>
+        <path className="limb arm-a" d="M78 38 L55 51 L43 43"/>
+        <path className="limb arm-b" d="M78 38 L101 51 L113 43"/>
+        <path className="limb leg-a" d="M78 60 L62 79 L57 94"/>
+        <path className="limb leg-b" d="M78 60 L96 79 L101 94"/>
+        <circle className="joint" cx="78" cy="38" r="2.5"/>
+        <circle className="joint" cx="78" cy="60" r="2.5"/>
+      </g>
     </svg>
-    <span className="motion-label">MOVEMENT GUIDE</span>
+    <span className="motion-label">FORM POSITION · "+label[kind].toUpperCase()+"</span>
   </div>;
 }
 
