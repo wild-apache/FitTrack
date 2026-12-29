@@ -43,13 +43,15 @@ npm run seed:users
 npm run dev
 ```
 
+The `dev` command builds the frontend and runs the Cloudflare Pages Functions locally, so API routes and D1 bindings work. Use `npm run dev:vite` only for frontend-only styling work (the API will not be available).
+
 The local seed script reads `FITTRACK_USERS_JSON` from `.dev.vars`. Keep that file private and never commit it.
 
 Example `.dev.vars` (use the supplied initial credentials locally; change them before public deployment):
 
 ```dotenv
 SESSION_SECRET="replace-with-a-long-random-secret"
-FITTRACK_USERS_JSON='[{"username":"naga","password":"naga","displayName":"Naga"},{"username":"nagu","password":"nagu","displayName":"Nagu"},{"username":"prudhvi","password":"prudhvi","displayName":"Prudhvi"},{"username":"surendra","password":"surendra","displayName":"Surendra"}]'
+FITTRACK_USERS_JSON='[{"username":"your-user","password":"use-a-strong-password","displayName":"Your Name"}]'
 ```
 
 To generate a secure secret: `openssl rand -base64 48`.
