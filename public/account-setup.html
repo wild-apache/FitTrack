@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; base-uri 'none'; form-action 'none'">
+<title>FitTrack account setup</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,sans-serif;background:#101713;color:#edf4ee}
+*{box-sizing:border-box}body{margin:0;padding:22px 14px 40px}.wrap{max-width:680px;margin:auto}
+h1{font-size:25px;margin:0 0 8px}.muted{color:#a9b9ad;line-height:1.5}
+.notice{padding:14px;border:1px solid #496b53;border-radius:12px;background:#19251d;margin:18px 0}
+.user{border:1px solid #34443a;border-radius:12px;padding:14px;margin:12px 0;background:#172019}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:block;font-size:13px;color:#b9c9bd;margin:8px 0 5px}
+input{width:100%;padding:12px;border:1px solid #526457;border-radius:8px;background:#0e1511;color:#fff;font-size:16px}
+button{border:0;border-radius:9px;padding:13px 16px;font-weight:650;font-size:15px;margin:8px 8px 0 0;background:#b9e3bd;color:#142019}
+button.secondary{background:#2b3b30;color:#eaf4ec}
+textarea{width:100%;min-height:230px;background:#0b100d;color:#d7f0d9;border:1px solid #526457;border-radius:9px;padding:12px;font:12px ui-monospace,monospace;margin-top:10px}
+.hidden{display:none}.error{color:#ffb6a9}.small{font-size:12px;color:#a9b9ad}
+@media(max-width:480px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body><main class="wrap">
+<h1>FitTrack account setup</h1>
+<p class="muted">Create up to five login accounts. Passwords are hashed on this device using PBKDF2-SHA-256 (210,000 iterations). Nothing on this page sends passwords or hashes to a server.</p>
+<div class="notice"><strong>Privacy:</strong> This is a local-only helper. Enter passwords here, generate SQL, then copy that SQL into your Cloudflare D1 Console. Do not share the generated SQL or passwords publicly.</div>
+<div id="users"></div>
+<button type="button" class="secondary" id="add">+ Add another account</button>
+<button type="button" id="generate">Generate secure SQL</button>
+<p id="status" role="status" class="muted"></p>
+<section id="result" class="hidden">
+<h2>Generated SQL</h2>
+<p class="small">Copy the complete SQL below and execute it in the Cloudflare D1 Console for the <b>fittrack-db</b> database.</p>
+<textarea id="sql" readonly spellcheck="false"></textarea>
+<button type="button" id="copy">Copy SQL</button>
+</section>
+<p class="small">After executing the SQL, return to the FitTrack login page and sign in with one of the accounts you created. Close this page when finished.</p>
+</main>
+<script>
+const root=document.getElementById('users');
+function addRow(){
+ if(root.children.length>=5){document.getElementById('status').textContent='Maximum five accounts.';return}
+ const n=root.children.length+1, card=document.createElement('section');card.className='user';
+ card.innerHTML='<strong>Account '+n+'</strong><div class="grid"><div><label>Username</label><input class="username" autocomplete="off" autocapitalize="none" maxlength="40" placeholder="e.g. athlete1"></div><div><label>Display name</label><input class="display" autocomplete="off" maxlength="60" placeholder="Name shown in app"></div><div><label>Password</label><input class="password" type="password" autocomplete="new-password" maxlength="200"></div><div><label>Confirm password</label><input class="confirm" type="password" autocomplete="new-password" maxlength="200"></div></div>';
+ root.appendChild(card);
+}
+addRow();addRow();
+document.getElementById('add').addEventListener('click',addRow);
+const enc=new TextEncoder();
+function b64url(bytes){let s='';for(const b of bytes)s+=String.fromCharCode(b);return btoa(s).replace(/=/g,'').replace(/\\+/g,'-').replace(/\\//g,'_')}
+function quote(v){return "'"+String(v).replace(/'/g,"''")+"'"}
+async function makeHash(password,salt){
+ const key=await crypto.subtle.importKey('raw',enc.encode(password),'PBKDF2',false,['deriveBits']);
+ const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:210000,hash:'SHA-256'},key,256);
+ return b64url(new Uint8Array(bits));
+}
+document.getElementById('generate').addEventListener('click',async()=>{
+ const status=document.getElementById('status'),cards=[...root.children],seen=new Set(),rows=[];
+ status.textContent='';document.getElementById('result').classList.add('hidden');
+ try{
+  if(!crypto.subtle||!crypto.randomUUID)throw new Error('Secure browser cryptography is unavailable. Open this page over HTTPS in a modern browser.');
+  if(cards.length<1||cards.length>5)throw new Error('Create between one and five accounts.');
+  for(let i=0;i<cards.length;i++){
+   const c=cards[i],username=c.querySelector('.username').value.trim().toLowerCase(),display=c.querySelector('.display').value.trim()||username,password=c.querySelector('.password').value,confirm=c.querySelector('.confirm').value;
+   if(!/^[a-z0-9_-]{3,40}$/.test(username))throw new Error('Account '+(i+1)+': username must be 3–40 characters using letters, numbers, _ or -.');
+   if(seen.has(username))throw new Error('Duplicate username: '+username);seen.add(username);
+   if(password.length<8||password.length>200)throw new Error('Account '+(i+1)+': use a password between 8 and 200 characters.');
+   if(password!==confirm)throw new Error('Account '+(i+1)+': passwords do not match.');
+   const salt=new Uint8Array(16);crypto.getRandomValues(salt);
+   const hash=await makeHash(password,salt);
+   rows.push([crypto.randomUUID(),username,display,hash,b64url(salt)]);
+  }
+  const sql=rows.map(r=>'INSERT INTO users (id, username, display_name, password_hash, password_salt) VALUES ('+r.map(quote).join(', ')+') ON CONFLICT(username) DO UPDATE SET display_name=excluded.display_name, password_hash=excluded.password_hash, password_salt=excluded.password_salt;').join('\\n');
+  document.getElementById('sql').value=sql;
+  document.getElementById('result').classList.remove('hidden');
+  status.textContent='Generated hashes for '+rows.length+' account(s). Password fields have been cleared.';
+  cards.forEach(c=>c.querySelectorAll('input').forEach(i=>{if(i.type==='password')i.value=''}));
+ }catch(e){status.innerHTML='';status.textContent=e.message;status.className='error'}
+});
+document.getElementById('copy').addEventListener('click',async()=>{
+ const t=document.getElementById('sql');
+ try{await navigator.clipboard.writeText(t.value);document.getElementById('status').textContent='SQL copied. Paste it into the Cloudflare D1 Console.'}
+ catch{t.select();document.getElementById('status').textContent='Select and copy the SQL manually.'}
+});
+</script>
+</body></html>
