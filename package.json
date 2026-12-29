@@ -4,13 +4,14 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "npm run build && wrangler pages dev dist",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "deploy": "npm run build && wrangler pages deploy dist",
     "db:migrate:local": "wrangler d1 execute fittrack-db --local --file=./schema.sql",
     "db:migrate:remote": "wrangler d1 execute fittrack-db --remote --file=./schema.sql",
-    "seed:users": "node scripts/seed-users.mjs"
+    "seed:users": "node scripts/seed-users.mjs",
+    "dev:vite": "vite"
   },
   "dependencies": {
     "react": "^18.3.1",
