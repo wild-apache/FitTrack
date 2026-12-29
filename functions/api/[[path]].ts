@@ -65,7 +65,7 @@ async function readUser(request: Request, env: Env): Promise<{id:string; usernam
 
 async function derivePassword(password: string, salt: string): Promise<string> {
   const key = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits({ name:"PBKDF2", salt:decodeBase64url(salt), iterations:210000, hash:"SHA-256" }, key, 256);
+  const bits = await crypto.subtle.deriveBits({ name:"PBKDF2", salt:decodeBase64url(salt), iterations:100000, hash:"SHA-256" }, key, 256);
   return base64url(new Uint8Array(bits));
 }
 
