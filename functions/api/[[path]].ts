@@ -89,7 +89,7 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
   const method = request.method;
 
   try {
-    if (path === "health" && method === "GET") return json({ ok:true, service:"fittrack-api" });
+    if (path === "health" && method === "GET") { const row = await env.DB.prepare("SELECT COUNT(*) AS count FROM users").first<{count:number}>(); return json({ ok:true, service:"fittrack-api", database:"connected", userCount:row?.count ?? 0 }); }
 
     if (path === "auth/login" && method === "POST") {
       const body = await request.json() as {username?:unknown; password?:unknown};
