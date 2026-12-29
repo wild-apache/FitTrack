@@ -31,7 +31,7 @@ const values = users.map((user) => {
   seen.add(username);
   const saltBytes = randomBytes(16);
   const salt = saltBytes.toString("base64url");
-  const hash = pbkdf2Sync(password, saltBytes, 210000, 32, "sha256").toString("base64url");
+  const hash = pbkdf2Sync(password, saltBytes, 100000, 32, "sha256").toString("base64url");
   return { id:randomUUID(), username, displayName, hash, salt };
 });
 
