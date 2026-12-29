@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { exercises, groups, type Exercise } from "./exercises";
 
 type User = { id:string; username:string; displayName:string };
@@ -72,7 +72,7 @@ function Login({onLogin}:{onLogin:(u:User)=>void}) {
   const [password,setPassword]=useState("");
   const [error,setError]=useState("");
   const [busy,setBusy]=useState(false);
-  async function submit(e:React.FormEvent) {
+  async function submit(e:FormEvent) {
     e.preventDefault(); setError(""); setBusy(true);
     try {
       const result=await api<{user:User}>("auth/login",{method:"POST",body:JSON.stringify({username,password})});
