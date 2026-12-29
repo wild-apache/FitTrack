@@ -71,7 +71,7 @@ document.getElementById('generate').addEventListener('click',async()=>{
    const hash=await makeHash(password,salt);
    rows.push([crypto.randomUUID(),username,display,hash,b64url(salt)]);
   }
-  const sql=rows.map(r=>'INSERT INTO users (id, username, display_name, password_hash, password_salt) VALUES ('+r.map(quote).join(', ')+') ON CONFLICT(username) DO UPDATE SET display_name=excluded.display_name, password_hash=excluded.password_hash, password_salt=excluded.password_salt;').join('\\n');
+  const sql=rows.map(r=>'INSERT INTO users (id, username, display_name, password_hash, password_salt) VALUES ('+r.map(quote).join(', ')+') ON CONFLICT(username) DO UPDATE SET display_name=excluded.display_name, password_hash=excluded.password_hash, password_salt=excluded.password_salt;').join('\n');
   document.getElementById('sql').value=sql;
   document.getElementById('result').classList.remove('hidden');
   status.textContent='Generated hashes for '+rows.length+' account(s). Password fields have been cleared.';
